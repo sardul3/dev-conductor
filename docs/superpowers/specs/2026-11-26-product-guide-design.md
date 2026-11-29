@@ -1,7 +1,7 @@
 # Product-guide
 
 Date: 2026-11-26
-Status: design, not implemented
+Status: implemented
 Repo: `dev-conductor`
 
 ## Goal

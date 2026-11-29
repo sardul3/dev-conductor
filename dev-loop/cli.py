@@ -262,6 +262,50 @@ def cmd_install_poller(ns: argparse.Namespace) -> int:
     )
 
 
+def cmd_product_file(ns: argparse.Namespace) -> int:
+    from config import jira_creds
+    from product_guide import PackError, file_pack, pack_problems
+
+    cfg = _cfg(ns)
+    raw = str(getattr(ns, "run", "") or "").strip()
+    if not raw:
+        return fail("product-file needs --run")
+    run = Path(raw).expanduser()
+    problems = pack_problems(run)
+    if problems:
+        return fail("; ".join(problems))
+    try:
+        base, email, token = jira_creds(cfg)
+        result = file_pack(
+            run,
+            project=cfg.jira.project,
+            epic_type=cfg.product.epic_type,
+            story_type=cfg.product.story_type,
+            label=cfg.product.label,
+            base=base,
+            email=email,
+            token=token,
+            timeout=cfg.jira.timeout_sec,
+        )
+    except PackError as exc:
+        return fail(str(exc))
+    rows = [
+        {"rank": "-", "key": result["epic"], "summary": result.get("epic_summary") or "epic"},
+    ]
+    rows.extend(
+        {"rank": str(row["rank"]), "key": row["key"], "summary": row["summary"]}
+        for row in result["stories"]
+    )
+    doc = Document(
+        bin="cli.py",
+        description="product filed",
+        meta={"epic": result["epic"], "stories": str(len(result["stories"]))},
+        help=["Run /dev-loop on a child key. The epic is the product record."],
+    )
+    doc.add_table("issues", ["rank", "key", "summary"], rows)
+    return _show(emit(doc, fmt=_fmt(ns), full=_full(ns)))
+
+
 def cmd_jira_progress(ns: argparse.Namespace) -> int:
     from jira_workflow import progress
 
@@ -354,6 +398,10 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("init-repo", help="Create a new git repo under ~/dev (optional gh create)")
     s.add_argument("name")
     s.set_defaults(func=cmd_init_repo)
+
+    s = sub.add_parser("product-file", help="File an approved product pack as an epic and child stories")
+    s.add_argument("--run", required=True, help="Run dir with the product pack and PRODUCT_APPROVED")
+    s.set_defaults(func=cmd_product_file)
 
     s = sub.add_parser("jira-progress", help="Transition/comment a Jira issue by workflow event name")
     s.add_argument("key")
