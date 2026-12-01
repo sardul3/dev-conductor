@@ -1,16 +1,21 @@
 ---
 name: dev-loop
-description: Run the Jira-to-PR conductor. Type /dev-loop KEY in Agent chat (optional --repo path).
+description: Run the conductor. Bare /dev-loop asks product or ticket. A sentence starts the product interview. A key starts the build.
 ---
 
-Run the Jira → spec → tests → TDD → verify → review → PR conductor.
+`/dev-loop` is the whole loop. The text after it decides the door. Run:
 
-The rest of this message after `/dev-loop` is the Jira key and optional flags
-(example: `/dev-loop LCN-2` or `/dev-loop LCN-2 --repo ~/dev/ai-trend-agent`).
-If that text is empty, do not guess. Fetch keys + repos as JSON and pick both
-with **AskQuestion** (never paste CLI `--help` into chat).
+```bash
+dev-loop route
+```
 
-Prefer the `dev-loop` CLI (alias `dl`). Do not guess the repo.
+Pass that text as the remaining words (`dev-loop route -- <text>` when the text has flags).
+
+- `mode: ask` — nothing named a ticket and nothing described a problem. Ask with **AskQuestion**: discuss a product problem, or work an existing ticket. Product loads `product-guide` and asks round 1. Ticket fetches keys and repos, then the picker below.
+- `mode: product` — load `product-guide`. The prompt is their opening. Interview in product language. Do not implement. Do not run `dev-loop start`.
+- `mode: tickets` — one key starts that ticket. Several keys: ask which one. Then the repo rules below.
+
+Prefer the `dev-loop` CLI (alias `dl`). Do not guess the repo. Do not use Jira or GitHub MCP.
 
 If the key or `--repo` is missing and cwd is not a **git** repo under `~/dev`:
 
@@ -40,7 +45,6 @@ Stay in this chat for `story-spec`. Grill with AskQuestion (recommended option
 first). After the user approves the spec, run `dev-loop approve KEY` (one
 command: record approval + next stage). Do not write handshake files by hand.
 Each later `step` is one stage. Test-writer uses a new Agent.
-Do not use Jira or GitHub MCP.
 
 Ship writes the GitHub PR: Jira browse link, concrete verify commands, visual
 evidence (png/video in `runs/KEY/evidence/` for every ticket; backend: terminal

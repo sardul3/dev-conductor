@@ -200,6 +200,7 @@ class HomePort(Connector):
     table_name = "tickets"
     columns = ("key",)
     help = (
+        "Run `cli.py route` to choose a product interview or a ticket",
         "Run `cli.py keys`",
         "Run `cli.py start <key> --repo <path>`",
         "Run `cli.py status`",
@@ -230,6 +231,7 @@ class HomePort(Connector):
         doc = super().document(data, **kwargs)
         if not data.get("tickets"):
             doc.help = [
+                "Run `cli.py route` to choose a product interview or a ticket",
                 "Run `cli.py keys`",
                 "Run `cli.py start <key> --repo <path>`",
             ]

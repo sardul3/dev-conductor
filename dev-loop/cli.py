@@ -51,6 +51,32 @@ def cmd_home(ns: argparse.Namespace) -> int:
     return _show(HomePort().view(fmt=_fmt(ns), full=_full(ns)))
 
 
+def cmd_route(ns: argparse.Namespace) -> int:
+    from route_intent import route_intent
+
+    words = [word for word in (ns.words or []) if word != "--"]
+    routed = route_intent(" ".join(words))
+    mode = str(routed["mode"])
+    help_line = {
+        "ask": "Ask whether they want a product interview or an existing ticket.",
+        "tickets": "Start the named ticket. Several keys: ask which one.",
+        "product": "Load product-guide. Their text is the opening. Do not start a ticket.",
+    }[mode]
+    keys = routed["keys"] if isinstance(routed["keys"], list) else []
+    doc = Document(
+        bin="cli.py",
+        description=f"route {mode}",
+        meta={
+            "mode": mode,
+            "keys": " ".join(str(key) for key in keys),
+            "repo": routed["repo"] or "",
+            "prompt": routed["prompt"] or "",
+        },
+        help=(help_line,),
+    )
+    return _show(emit(doc, fmt=_fmt(ns), full=_full(ns)))
+
+
 def cmd_keys(ns: argparse.Namespace) -> int:
     return _show(KeysPort().view(cfg=_cfg(ns), fmt=_fmt(ns), full=_full(ns)))
 
@@ -520,6 +546,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("keys", help="Open Jira keys (brief)")
     s.set_defaults(func=cmd_keys)
+
+    s = sub.add_parser("route", help="Choose a product interview or a ticket from /dev-loop text")
+    s.add_argument("words", nargs=argparse.REMAINDER, help="The text after /dev-loop")
+    s.set_defaults(func=cmd_route)
 
     s = sub.add_parser("start", help="Fetch issue, memory, launch spec grill")
     s.add_argument("key")
