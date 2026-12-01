@@ -45,6 +45,14 @@ Product guide sits in front of that loop. The `product-guide` skill interviews i
 python3 dev-loop/cli.py product-file --run ~/.config/dev-conductor/dev-loop/runs/product-<slug>
 ```
 
+Pre-production gates (static, ordered tests, boot smoke, new CVEs, artifact bundle) run inside `verify` before a PR. Risk class is `safe`, `normal`, or `sensitive` in config.
+
+```bash
+python3 dev-loop/cli.py verify --repo /path/to/repo
+```
+
+The run dir then has `verify.log`, `verify-result.json` (`pr_allowed`), and `verify-bundle/`. A sensitive ticket also needs a person's name in `HUMAN_APPROVED` and threat-model plus pen-test sections in the spec. PIT floor starts at 75% killed, on the diff only.
+
 A pull request merges only when `poller.auto_merge` is on, `poller.required_checks` names at least one check, the review is approved, and every named check is `SUCCESS`. The default name is `ci`. An empty check list is not green. A blocker review goes back to fix. A sensitive pull request also needs a person's name.
 
 ```bash
