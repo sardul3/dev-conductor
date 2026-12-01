@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from config import DevLoopConfig
+from factory_hooks import checks_green
 from paths import run_dir
 from watch import load_watch, remove_watch, upsert_watch
 
@@ -36,22 +37,33 @@ def _has_human_comment(pr: dict[str, Any], bot_logins: set[str]) -> bool:
     return False
 
 
-def decide(pr: dict[str, Any], auto_merge: bool = False, bot_logins: set[str] | None = None) -> str:
+def decide(
+    pr: dict[str, Any],
+    auto_merge: bool = False,
+    bot_logins: set[str] | None = None,
+    risk: str = "",
+    human: str = "",
+    required: tuple[str, ...] | list[str] | None = None,
+) -> str:
     bots = {b.lower() for b in (bot_logins or set())}
     state = str(pr.get("state") or "").upper()
     if state in {"MERGED", "CLOSED"}:
         return "done"
     if str(pr.get("reviewDecision") or "").upper() == "CHANGES_REQUESTED":
         return "fix"
+    if str(pr.get("verdict") or "").strip().lower() == "blocker":
+        return "fix"
     if _checks_failed(pr):
         return "fix"
     if _has_human_comment(pr, bots):
         return "fix"
     approved = str(pr.get("reviewDecision") or "").upper() == "APPROVED"
-    checks = pr.get("statusCheckRollup") or []
-    green = (not checks) or all(
-        str(i.get("state") or "").upper() in {"SUCCESS", "NEUTRAL", "SKIPPED"} for i in checks
-    )
+    names = tuple(required) if required is not None else ("ci",)
+    green, _detail = checks_green(pr.get("statusCheckRollup") or [], names)
+    klass = str(risk or pr.get("risk") or "normal").strip().lower()
+    person = str(human or pr.get("human") or "").strip()
+    if klass == "sensitive" and not person:
+        green = False
     if approved and green:
         return "merge" if auto_merge else "alert"
     return "wait"
@@ -204,7 +216,19 @@ def poll_once(
             print("dev-loop: poll #" + str(prn) + " view failed: " + str(exc))
             actions.append("error")
             continue
-        action = apply_policy(decide(pr, auto_merge=cfg.poller.auto_merge, bot_logins=bots), pr, cfg, bots)
+        action = apply_policy(
+            decide(
+                pr,
+                auto_merge=cfg.poller.auto_merge,
+                bot_logins=bots,
+                risk=str(item.get("risk") or pr.get("risk") or ""),
+                human=str(item.get("human") or pr.get("human") or ""),
+                required=tuple(cfg.poller.required_checks or ["ci"]),
+            ),
+            pr,
+            cfg,
+            bots,
+        )
         fp = comment_fingerprint(pr)
         if action == "fix" and fp and fp == str(item.get("last_fp") or ""):
             action = "wait"

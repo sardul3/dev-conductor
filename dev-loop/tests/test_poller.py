@@ -26,7 +26,7 @@ class PollerTests(unittest.TestCase):
         pr = {
             "state": "OPEN",
             "reviewDecision": "APPROVED",
-            "statusCheckRollup": [{"state": "SUCCESS"}],
+            "statusCheckRollup": [{"name": "ci", "state": "SUCCESS"}],
         }
         self.assertEqual(decide(pr, auto_merge=True), "merge")
 
@@ -34,7 +34,7 @@ class PollerTests(unittest.TestCase):
         pr = {
             "state": "OPEN",
             "reviewDecision": "APPROVED",
-            "statusCheckRollup": [{"state": "SUCCESS"}],
+            "statusCheckRollup": [{"name": "ci", "state": "SUCCESS"}],
         }
         self.assertEqual(decide(pr, auto_merge=False), "alert")
 
@@ -42,7 +42,7 @@ class PollerTests(unittest.TestCase):
         pr = {
             "state": "OPEN",
             "reviewDecision": None,
-            "statusCheckRollup": [{"state": "SUCCESS"}],
+            "statusCheckRollup": [{"name": "ci", "state": "SUCCESS"}],
             "comments": [{"author": {"login": "alice"}, "body": "please rename"}],
         }
         self.assertEqual(decide(pr, auto_merge=False, bot_logins={"devloop-bot"}), "fix")
@@ -53,7 +53,7 @@ class PollerTests(unittest.TestCase):
         cfg.poller.notify = False
         merged: list[int] = []
         def view(_item):
-            return {"state": "OPEN", "reviewDecision": "APPROVED", "statusCheckRollup": [{"state": "SUCCESS"}]}
+            return {"state": "OPEN", "reviewDecision": "APPROVED", "statusCheckRollup": [{"name": "ci", "state": "SUCCESS"}]}
         def merge(item):
             merged.append(int(item["pr"]))
         actions = poll_once(
@@ -90,6 +90,42 @@ class PollerTests(unittest.TestCase):
         )
         self.assertEqual(actions, ["wait"])
         self.assertEqual(launched, [])
+
+    def test_given_empty_checks_when_approved_then_wait(self) -> None:
+        pr = {"state": "OPEN", "reviewDecision": "APPROVED", "statusCheckRollup": []}
+        self.assertEqual(decide(pr, auto_merge=True), "wait")
+
+    def test_given_unnamed_success_when_ci_required_then_wait(self) -> None:
+        pr = {"state": "OPEN", "reviewDecision": "APPROVED", "statusCheckRollup": [{"state": "SUCCESS"}]}
+        self.assertEqual(decide(pr, auto_merge=True), "wait")
+
+    def test_given_blocker_verdict_when_ci_green_then_fix(self) -> None:
+        pr = {
+            "state": "OPEN",
+            "reviewDecision": "APPROVED",
+            "verdict": "blocker",
+            "statusCheckRollup": [{"name": "ci", "state": "SUCCESS"}],
+        }
+        self.assertEqual(decide(pr, auto_merge=True), "fix")
+
+    def test_given_sensitive_without_human_when_ci_green_then_wait(self) -> None:
+        pr = {
+            "state": "OPEN",
+            "reviewDecision": "APPROVED",
+            "risk": "sensitive",
+            "statusCheckRollup": [{"name": "ci", "state": "SUCCESS"}],
+        }
+        self.assertEqual(decide(pr, auto_merge=True), "wait")
+
+    def test_given_sensitive_with_human_when_ci_green_then_merge(self) -> None:
+        pr = {
+            "state": "OPEN",
+            "reviewDecision": "APPROVED",
+            "risk": "sensitive",
+            "human": "Ada",
+            "statusCheckRollup": [{"name": "ci", "state": "SUCCESS"}],
+        }
+        self.assertEqual(decide(pr, auto_merge=True), "merge")
 
     def test_given_interval_when_plist_then_seconds(self) -> None:
         xml = poller_plist("com.x", "/usr/bin/python3", "/tmp/cli.py", 1800, "/tmp/p.log")

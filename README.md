@@ -45,6 +45,8 @@ Product guide sits in front of that loop. The `product-guide` skill interviews i
 python3 dev-loop/cli.py product-file --run ~/.config/dev-conductor/dev-loop/runs/product-<slug>
 ```
 
+A pull request merges only when `poller.auto_merge` is on, the review is approved, and every name in `poller.required_checks` is `SUCCESS`. The default name is `ci`. An empty check list is not green. A blocker review goes back to fix. A sensitive pull request also needs a person's name. `cli.py hooks` lists the 37 production-loop gates. Deploy, monitoring, and synthetic personas are hosted and fail closed until a later slice arms them.
+
 ## Layout
 
 | Path | Contents |

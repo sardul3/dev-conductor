@@ -180,6 +180,9 @@ poller:
   notify: true
   merge_method: squash
   bot_logins: []
+  # A pull request is green only when each of these names is SUCCESS. An empty rollup is not green.
+  required_checks:
+    - ci
 
 workflow:
   enabled: false

@@ -238,10 +238,13 @@ class PollerCfg:
     bot_logins: list = None  # type: ignore[assignment]
     notify: bool = True
     merge_method: str = "squash"
+    required_checks: list = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         if self.bot_logins is None:
             self.bot_logins = []
+        if self.required_checks is None:
+            self.required_checks = ["ci"]
 
 
 @dataclass
@@ -573,6 +576,7 @@ def load_config(path: Path | None = None) -> DevLoopConfig:
             bot_logins=_str_list(pol_d.get("bot_logins")),
             notify=bool(pol_d.get("notify", True)),
             merge_method=str(pol_d.get("merge_method") or git_d.get("merge_method") or "squash"),
+            required_checks=_str_list(pol_d.get("required_checks")) or ["ci"],
         ),
         product=ProductCfg(
             epic_type=str(product_d.get("epic_type") or "Epic"),

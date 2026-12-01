@@ -306,6 +306,23 @@ def cmd_product_file(ns: argparse.Namespace) -> int:
     return _show(emit(doc, fmt=_fmt(ns), full=_full(ns)))
 
 
+def cmd_hooks(ns: argparse.Namespace) -> int:
+    from factory_hooks import CATALOG
+
+    doc = Document(
+        bin="cli.py",
+        description="factory hooks",
+        meta={"count": str(len(CATALOG))},
+        help=["fail hooks stop the stage. observe hooks record and continue."],
+    )
+    doc.add_table(
+        "hooks",
+        ["name", "stage", "mode"],
+        [{"name": hook.name, "stage": hook.stage, "mode": hook.mode} for hook in CATALOG],
+    )
+    return _show(emit(doc, fmt=_fmt(ns), full=_full(ns)))
+
+
 def cmd_jira_progress(ns: argparse.Namespace) -> int:
     from jira_workflow import progress
 
@@ -402,6 +419,9 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("product-file", help="File an approved product pack as an epic and child stories")
     s.add_argument("--run", required=True, help="Run dir with the product pack and PRODUCT_APPROVED")
     s.set_defaults(func=cmd_product_file)
+
+    s = sub.add_parser("hooks", help="List the production-loop hook catalog")
+    s.set_defaults(func=cmd_hooks)
 
     s = sub.add_parser("jira-progress", help="Transition/comment a Jira issue by workflow event name")
     s.add_argument("key")
