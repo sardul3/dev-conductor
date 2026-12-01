@@ -180,6 +180,39 @@ poller:
   notify: true
   merge_method: squash
   bot_logins: []
+  # A pull request is green only when each of these names is SUCCESS. An empty rollup is not green.
+  required_checks:
+    - ci
+
+# Deploy stays unarmed until the commands below are real. A destructive migration
+# with rollback_strategy redeploy fails closed.
+deploy:
+  armed: false
+  environment: staging
+  migration: expand
+  rollback_strategy: forward
+  rollback_armed: true
+  release_id: ''
+  risk: normal
+  human: ''
+  staging_cmd: ''
+  health_cmd: ''
+  regression_cmd: ''
+  promote_cmd: ''
+  rollback_cmd: ''
+
+# Monitor drafts stories. It does not edit the repo. Cap is per calendar day.
+monitor:
+  story_cap: 5
+  budget: ok
+  logs_cmd: ''
+  parent: ''
+  known: []
+
+# Personas are characteristics. Production runs only the read-only ones.
+synthetic:
+  target: staging
+  commands: {}
 
 workflow:
   enabled: false
