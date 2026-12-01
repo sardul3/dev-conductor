@@ -45,7 +45,16 @@ Product guide sits in front of that loop. The `product-guide` skill interviews i
 python3 dev-loop/cli.py product-file --run ~/.config/dev-conductor/dev-loop/runs/product-<slug>
 ```
 
-A pull request merges only when `poller.auto_merge` is on, the review is approved, and every name in `poller.required_checks` is `SUCCESS`. The default name is `ci`. An empty check list is not green. A blocker review goes back to fix. A sensitive pull request also needs a person's name. `cli.py hooks` lists the 37 production-loop gates. Deploy, monitoring, and synthetic personas are hosted and fail closed until a later slice arms them.
+A pull request merges only when `poller.auto_merge` is on, `poller.required_checks` names at least one check, the review is approved, and every named check is `SUCCESS`. The default name is `ci`. An empty check list is not green. A blocker review goes back to fix. A sensitive pull request also needs a person's name.
+
+```bash
+python3 dev-loop/cli.py hooks
+python3 dev-loop/cli.py deploy
+python3 dev-loop/cli.py monitor
+python3 dev-loop/cli.py synthetic
+```
+
+`deploy` stays unarmed until `deploy.armed` is true and the staging, health, and rollback commands are set. A bad health check or a failed regression runs the rollback command. A destructive migration cannot roll back by redeploying the old build. Safe and normal work promote when staging is healthy and rollback is armed. Sensitive production waits for `deploy.human`. `monitor` redacts emails and tokens, then files a story for a new signal under the daily cap. `synthetic` runs the new, returning, admin, empty, and slow personas against staging. On production it runs only the read-only personas. A failed journey becomes a story. Neither command edits the repo.
 
 ## Layout
 

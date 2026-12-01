@@ -59,7 +59,10 @@ def decide(
         return "fix"
     approved = str(pr.get("reviewDecision") or "").upper() == "APPROVED"
     names = tuple(required) if required is not None else ("ci",)
-    green, _detail = checks_green(pr.get("statusCheckRollup") or [], names)
+    if auto_merge and not names:
+        green = False
+    else:
+        green, _detail = checks_green(pr.get("statusCheckRollup") or [], names)
     klass = str(risk or pr.get("risk") or "normal").strip().lower()
     person = str(human or pr.get("human") or "").strip()
     if klass == "sensitive" and not person:
@@ -223,7 +226,7 @@ def poll_once(
                 bot_logins=bots,
                 risk=str(item.get("risk") or pr.get("risk") or ""),
                 human=str(item.get("human") or pr.get("human") or ""),
-                required=tuple(cfg.poller.required_checks or ["ci"]),
+                required=tuple(cfg.poller.required_checks) if cfg.poller.required_checks is not None else ("ci",),
             ),
             pr,
             cfg,

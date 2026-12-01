@@ -306,6 +306,139 @@ def cmd_product_file(ns: argparse.Namespace) -> int:
     return _show(emit(doc, fmt=_fmt(ns), full=_full(ns)))
 
 
+def _run_shell(cmd: str) -> tuple[int, str]:
+    import subprocess
+
+    if not str(cmd or "").strip():
+        return 1, "command is blank"
+    proc = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    return proc.returncode, ((proc.stdout or "") + (proc.stderr or "")).strip()
+
+
+def _stories_today(path: Path) -> int:
+    import json
+    from datetime import date
+
+    if not path.is_file():
+        return 0
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return 0
+    if str(data.get("day") or "") != date.today().isoformat():
+        return 0
+    return int(data.get("count") or 0)
+
+
+def _remember_stories(path: Path, count: int) -> None:
+    import json
+    from datetime import date
+
+    path.write_text(json.dumps({"day": date.today().isoformat(), "count": count}) + "\n", encoding="utf-8")
+
+
+def cmd_deploy(ns: argparse.Namespace) -> int:
+    from deploy import ReleaseError, release_cycle
+
+    cfg = _cfg(ns)
+    deploy = cfg.deploy
+    ctx = {
+        "deploy_armed": deploy.armed,
+        "environment": deploy.environment,
+        "migration": deploy.migration,
+        "rollback_strategy": deploy.rollback_strategy,
+        "rollback_armed": deploy.rollback_armed,
+        "release_id": deploy.release_id,
+        "risk": deploy.risk,
+        "human": deploy.human,
+        "staging_cmd": deploy.staging_cmd,
+        "health_cmd": deploy.health_cmd,
+        "regression_cmd": deploy.regression_cmd,
+        "promote_cmd": deploy.promote_cmd,
+        "rollback_cmd": deploy.rollback_cmd,
+    }
+    try:
+        result = release_cycle(ctx, _run_shell)
+    except ReleaseError as exc:
+        return fail(str(exc))
+    doc = Document(
+        bin="cli.py",
+        description="release",
+        meta={"action": result.get("action") or "", "release": result.get("release_id") or ""},
+    )
+    return _show(emit(doc, fmt=_fmt(ns), full=_full(ns)))
+
+
+def cmd_monitor(ns: argparse.Namespace) -> int:
+    from config import jira_creds
+    from monitor import draft_stories, file_signal_stories
+    from paths import config_dir
+
+    cfg = _cfg(ns)
+    _code, text = _run_shell(cfg.monitor.logs_cmd)
+    if not text.strip():
+        return fail("logs command returned no text")
+    day_path = config_dir() / "monitor-day.json"
+    opened = _stories_today(day_path)
+    drafts = draft_stories(
+        text,
+        known=cfg.monitor.known,
+        stories_today=opened,
+        story_cap=cfg.monitor.story_cap,
+        budget=cfg.monitor.budget,
+    )
+    if not drafts:
+        doc = Document(bin="cli.py", description="monitor", meta={"stories": "0"})
+        return _show(emit(doc, fmt=_fmt(ns), full=_full(ns)))
+    base, email, token = jira_creds(cfg)
+    keys = file_signal_stories(
+        drafts,
+        project=cfg.jira.project,
+        issue_type=cfg.product.story_type,
+        base=base,
+        email=email,
+        token=token,
+        parent=cfg.monitor.parent,
+    )
+    _remember_stories(day_path, opened + len(keys))
+    doc = Document(bin="cli.py", description="monitor", meta={"stories": str(len(keys))})
+    doc.add_table("stories", ["key", "summary"], [{"key": key, "summary": draft["summary"]} for key, draft in zip(keys, drafts)])
+    return _show(emit(doc, fmt=_fmt(ns), full=_full(ns)))
+
+
+def cmd_synthetic(ns: argparse.Namespace) -> int:
+    from config import jira_creds
+    from monitor import file_signal_stories
+    from synthetic import run_personas
+
+    cfg = _cfg(ns)
+    commands = cfg.synthetic.commands
+
+    def runner(name: str) -> int:
+        code, _text = _run_shell(str(commands.get(name) or ""))
+        return code
+
+    result = run_personas(cfg.synthetic.target, runner)
+    drafts = list(result["failed"])
+    keys: list[str] = []
+    if drafts:
+        base, email, token = jira_creds(cfg)
+        keys = file_signal_stories(
+            drafts,
+            project=cfg.jira.project,
+            issue_type=cfg.product.story_type,
+            base=base,
+            email=email,
+            token=token,
+        )
+    doc = Document(
+        bin="cli.py",
+        description="synthetic",
+        meta={"ran": str(len(result["ran"])), "skipped": str(len(result["skipped"])), "failed": str(len(keys))},
+    )
+    return _show(emit(doc, fmt=_fmt(ns), full=_full(ns)))
+
+
 def cmd_hooks(ns: argparse.Namespace) -> int:
     from factory_hooks import CATALOG
 
@@ -419,6 +552,15 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("product-file", help="File an approved product pack as an epic and child stories")
     s.add_argument("--run", required=True, help="Run dir with the product pack and PRODUCT_APPROVED")
     s.set_defaults(func=cmd_product_file)
+
+    s = sub.add_parser("deploy", help="Deploy to staging, promote or roll back")
+    s.set_defaults(func=cmd_deploy)
+
+    s = sub.add_parser("monitor", help="Read logs and file stories for new signals")
+    s.set_defaults(func=cmd_monitor)
+
+    s = sub.add_parser("synthetic", help="Run persona journeys against staging")
+    s.set_defaults(func=cmd_synthetic)
 
     s = sub.add_parser("hooks", help="List the production-loop hook catalog")
     s.set_defaults(func=cmd_hooks)

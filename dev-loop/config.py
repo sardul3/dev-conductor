@@ -268,6 +268,46 @@ class ProductCfg:
 
 
 @dataclass
+class DeployCfg:
+    armed: bool = False
+    environment: str = "staging"
+    migration: str = "expand"
+    rollback_strategy: str = "forward"
+    rollback_armed: bool = True
+    release_id: str = ""
+    risk: str = "normal"
+    human: str = ""
+    staging_cmd: str = ""
+    health_cmd: str = ""
+    regression_cmd: str = ""
+    promote_cmd: str = ""
+    rollback_cmd: str = ""
+
+
+@dataclass
+class MonitorCfg:
+    story_cap: int = 5
+    budget: str = "ok"
+    logs_cmd: str = ""
+    parent: str = ""
+    known: list = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.known is None:
+            self.known = []
+
+
+@dataclass
+class SyntheticCfg:
+    target: str = "staging"
+    commands: dict = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.commands is None:
+            self.commands = {}
+
+
+@dataclass
 class AutonomyCfg:
     # supervised = human spec gate. unattended = spec auto-approved and continue with no operator.
     profile: str = "supervised"
@@ -304,6 +344,9 @@ class DevLoopConfig:
     poller: PollerCfg = field(default_factory=PollerCfg)
     workflow: WorkflowCfg = field(default_factory=WorkflowCfg)
     product: ProductCfg = field(default_factory=ProductCfg)
+    deploy: DeployCfg = field(default_factory=DeployCfg)
+    monitor: MonitorCfg = field(default_factory=MonitorCfg)
+    synthetic: SyntheticCfg = field(default_factory=SyntheticCfg)
     autonomy: AutonomyCfg = field(default_factory=AutonomyCfg)
     stages_enabled: dict[str, bool] = field(
         default_factory=lambda: {
@@ -405,6 +448,9 @@ def load_config(path: Path | None = None) -> DevLoopConfig:
     wf_d = data.get("workflow") if isinstance(data.get("workflow"), dict) else {}
     aut_d = data.get("autonomy") if isinstance(data.get("autonomy"), dict) else {}
     product_d = data.get("product") if isinstance(data.get("product"), dict) else {}
+    deploy_d = data.get("deploy") if isinstance(data.get("deploy"), dict) else {}
+    monitor_d = data.get("monitor") if isinstance(data.get("monitor"), dict) else {}
+    synthetic_d = data.get("synthetic") if isinstance(data.get("synthetic"), dict) else {}
     snyk_d = q_d.get("snyk") if isinstance(q_d.get("snyk"), dict) else {}
     sonar_d = q_d.get("sonar") if isinstance(q_d.get("sonar"), dict) else {}
     mut_d = q_d.get("mutation") if isinstance(q_d.get("mutation"), dict) else {}
@@ -576,12 +622,40 @@ def load_config(path: Path | None = None) -> DevLoopConfig:
             bot_logins=_str_list(pol_d.get("bot_logins")),
             notify=bool(pol_d.get("notify", True)),
             merge_method=str(pol_d.get("merge_method") or git_d.get("merge_method") or "squash"),
-            required_checks=_str_list(pol_d.get("required_checks")) or ["ci"],
+            required_checks=["ci"] if "required_checks" not in pol_d else _str_list(pol_d.get("required_checks")),
         ),
         product=ProductCfg(
             epic_type=str(product_d.get("epic_type") or "Epic"),
             story_type=str(product_d.get("story_type") or "Story"),
             label=str(product_d.get("label") or "product-guide"),
+        ),
+        deploy=DeployCfg(
+            armed=bool(deploy_d.get("armed", False)),
+            environment=str(deploy_d.get("environment") or "staging"),
+            migration=str(deploy_d.get("migration") or "expand"),
+            rollback_strategy=str(deploy_d.get("rollback_strategy") or "forward"),
+            rollback_armed=bool(deploy_d.get("rollback_armed", True)),
+            release_id=str(deploy_d.get("release_id") or ""),
+            risk=str(deploy_d.get("risk") or "normal"),
+            human=str(deploy_d.get("human") or ""),
+            staging_cmd=str(deploy_d.get("staging_cmd") or ""),
+            health_cmd=str(deploy_d.get("health_cmd") or ""),
+            regression_cmd=str(deploy_d.get("regression_cmd") or ""),
+            promote_cmd=str(deploy_d.get("promote_cmd") or ""),
+            rollback_cmd=str(deploy_d.get("rollback_cmd") or ""),
+        ),
+        monitor=MonitorCfg(
+            story_cap=int(monitor_d.get("story_cap") or 5),
+            budget=str(monitor_d.get("budget") or "ok"),
+            logs_cmd=str(monitor_d.get("logs_cmd") or ""),
+            parent=str(monitor_d.get("parent") or ""),
+            known=_str_list(monitor_d.get("known")),
+        ),
+        synthetic=SyntheticCfg(
+            target=str(synthetic_d.get("target") or "staging"),
+            commands={str(k): str(v) for k, v in (synthetic_d.get("commands") or {}).items()}
+            if isinstance(synthetic_d.get("commands"), dict)
+            else {},
         ),
         workflow=WorkflowCfg(
             enabled=bool(wf_d.get("enabled", False)),

@@ -1,7 +1,7 @@
 # Production loop
 
 Date: 2026-11-30
-Status: slice 1 implemented. Later slices are specified and not built here.
+Status: implemented. Deploy, monitor, and synthetic personas run configured local commands. They do not call a cloud provider.
 Repo: `dev-conductor`
 
 ## Goal
@@ -85,12 +85,12 @@ That is 37 hooks. A caller that does not recognize a name gets a failure.
 
 ## Later slices
 
-Not in this change:
+Implemented in `dev-loop/deploy.py`, `dev-loop/monitor.py`, and `dev-loop/synthetic.py`.
 
-2. Turn on auto-merge in a repo only after its required check names are configured. The default remains off.
-3. Staging deploy and rollback. Safe and normal promote when staging is healthy and rollback is armed. Sensitive production waits for a named person. A destructive migration cannot roll back by redeploying the old build; that hook fails closed.
-4. Monitor. Pull logs and metrics on a schedule, redact, classify, and open a story under the daily cap. The story carries the evidence. The monitor does not edit code.
-5. Synthetic personas against the staging tenant. A persona is a characteristic set (new, returning, admin, empty, slow), not a real customer. Production is read-only. A failed journey drafts a story.
+2. Auto-merge stays off by default. Turning it on with an empty `required_checks` list does not merge.
+3. `cli.py deploy` runs the configured staging, health, regression, promote, and rollback commands. Safe and normal promote when staging is healthy and rollback is armed. Sensitive production waits for `deploy.human`. A destructive migration with `rollback_strategy: redeploy` fails closed.
+4. `cli.py monitor` runs `monitor.logs_cmd`, redacts emails and tokens, classifies each line, and files a Jira story for a new signal while `stories_today` is under `story_cap`. It does not edit code.
+5. `cli.py synthetic` runs the new, returning, admin, empty, and slow personas. Production skips the personas that write. A failed journey is filed as a story.
 
 ## Tests
 
@@ -100,4 +100,4 @@ Not in this change:
 
 ## Out of this change
 
-A cloud deploy, a log shipper, a persona runner, a Jira story opened from a signal, and turning `auto_merge` on.
+A hosted cloud account, a metrics vendor, and a scheduler of our own. The poller interval remains the place to call `monitor` and `synthetic`. `auto_merge` stays off until a repo sets it.
