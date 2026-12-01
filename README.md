@@ -39,6 +39,12 @@ Isolation: `git.isolation: worktree` (default) uses native `git worktree` under 
 
 Eval (fake Jira): `python3 dev-loop/cli.py --config dev-loop/config.test.yaml eval --repo /path/to/lab-repo`
 
+Product guide sits in front of that loop. The `product-guide` skill interviews in product language and writes a pack. After `PRODUCT_APPROVED`, file one epic and ordered child stories. Then `/dev-loop` a child key. The epic is the product record. The technical spec is still written later, on that child.
+
+```bash
+python3 dev-loop/cli.py product-file --run ~/.config/dev-conductor/dev-loop/runs/product-<slug>
+```
+
 ## Layout
 
 | Path | Contents |

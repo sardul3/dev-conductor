@@ -192,6 +192,12 @@ workflow:
   deploy_ticket_key: ''
   comment_on_progress: true
 
+# Product-guide files one epic and ordered child stories. Types must match the Jira project.
+product:
+  epic_type: Epic
+  story_type: Story
+  label: product-guide
+
 # supervised = grill spec then wait. unattended = auto-approve spec and run through PR with no operator.
 # Still launches agent sessions; they must finish on their own. merge: auto turns on poller.auto_merge.
 autonomy:

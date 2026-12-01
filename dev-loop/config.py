@@ -258,6 +258,13 @@ class WorkflowCfg:
 
 
 @dataclass
+class ProductCfg:
+    epic_type: str = "Epic"
+    story_type: str = "Story"
+    label: str = "product-guide"
+
+
+@dataclass
 class AutonomyCfg:
     # supervised = human spec gate. unattended = spec auto-approved and continue with no operator.
     profile: str = "supervised"
@@ -293,6 +300,7 @@ class DevLoopConfig:
     lavish: LavishCfg = field(default_factory=LavishCfg)
     poller: PollerCfg = field(default_factory=PollerCfg)
     workflow: WorkflowCfg = field(default_factory=WorkflowCfg)
+    product: ProductCfg = field(default_factory=ProductCfg)
     autonomy: AutonomyCfg = field(default_factory=AutonomyCfg)
     stages_enabled: dict[str, bool] = field(
         default_factory=lambda: {
@@ -393,6 +401,7 @@ def load_config(path: Path | None = None) -> DevLoopConfig:
     pol_d = data.get("poller") if isinstance(data.get("poller"), dict) else {}
     wf_d = data.get("workflow") if isinstance(data.get("workflow"), dict) else {}
     aut_d = data.get("autonomy") if isinstance(data.get("autonomy"), dict) else {}
+    product_d = data.get("product") if isinstance(data.get("product"), dict) else {}
     snyk_d = q_d.get("snyk") if isinstance(q_d.get("snyk"), dict) else {}
     sonar_d = q_d.get("sonar") if isinstance(q_d.get("sonar"), dict) else {}
     mut_d = q_d.get("mutation") if isinstance(q_d.get("mutation"), dict) else {}
@@ -564,6 +573,11 @@ def load_config(path: Path | None = None) -> DevLoopConfig:
             bot_logins=_str_list(pol_d.get("bot_logins")),
             notify=bool(pol_d.get("notify", True)),
             merge_method=str(pol_d.get("merge_method") or git_d.get("merge_method") or "squash"),
+        ),
+        product=ProductCfg(
+            epic_type=str(product_d.get("epic_type") or "Epic"),
+            story_type=str(product_d.get("story_type") or "Story"),
+            label=str(product_d.get("label") or "product-guide"),
         ),
         workflow=WorkflowCfg(
             enabled=bool(wf_d.get("enabled", False)),
