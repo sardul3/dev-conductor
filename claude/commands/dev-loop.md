@@ -1,6 +1,16 @@
-Run the Jira → spec → tests → TDD → verify → review → PR conductor.
+Run the conductor. Interview first, then the Jira → spec → tests → TDD → verify → review → PR path.
 
-Usage: `/dev-loop PROJ-123` optional `--repo /path`
+Usage: `/dev-loop`, `/dev-loop <sentence>`, or `/dev-loop PROJ-123` with an optional `--repo /path`.
+
+Decide with:
+
+```bash
+python3 ~/.claude/hooks/dev-loop/cli.py route $ARGUMENTS
+```
+
+- `mode: ask` — ask whether they want a product interview or an existing ticket.
+- `mode: product` — load `product-guide`. Their text is the opening. Do not `start` a ticket.
+- `mode: tickets` — one key runs `start`. Several keys: ask which one.
 
 If `--repo` is missing and cwd is not a git repo under `~/dev`, **do not guess**. Run:
 
@@ -16,7 +26,7 @@ python3 ~/.claude/hooks/dev-loop/cli.py start KEY --repo PATH
 
 New project: `python3 ~/.claude/hooks/dev-loop/cli.py init-repo FOLDER-NAME` then start with that path.
 
-If `$ARGUMENTS` is empty, ask for the Jira key. After spec approval (`SPEC_APPROVED` or `APPROVED` in the run dir). Check `progress.md` for which stage is current:
+After spec approval (`SPEC_APPROVED` or `APPROVED` in the run dir), check `progress.md` for which stage is current:
 
 ```bash
 python3 ~/.claude/hooks/dev-loop/cli.py continue KEY --repo PATH

@@ -7,6 +7,22 @@ description: Start the Jira-to-PR developer loop for a ticket. Use when the user
 
 Run the conductor. Do not use Jira MCP or GitHub MCP. Knobs live in `~/.config/dev-conductor/dev-loop/config.yaml`. Real Jira needs `ATLASSIAN_BASE_URL`, `ATLASSIAN_EMAIL`, `ATLASSIAN_API_TOKEN` in `~/.config/dev-conductor/secrets.env`.
 
+## Front door
+
+`/dev-loop` is the whole loop, interview first. Run:
+
+```bash
+python3 dev-loop/cli.py route
+```
+
+Pass the text that followed `/dev-loop` as the remaining words.
+
+- `mode: ask` — no ticket key and no sentence. Ask, with a dropdown, whether they want to discuss a product problem or work an existing ticket. Product loads `product-guide` and starts at round 1. Ticket fetches `keys` and `repos` and then `start`.
+- `mode: tickets` — every word is a key such as `ASE-12`. One key: `start` it. Several keys: ask which one. Honor `--repo` when it is present.
+- `mode: product` — the text is a sentence or an instruction. Load `product-guide`. That text is their opening. Interview before any ticket. Do not run `start`.
+
+A sentence that mentions a key is still a product prompt. A ticket is only the key, for example `/dev-loop ASE-12`.
+
 ## Repo (do not guess)
 
 If the user did not pass `--repo` and the current directory is not a git repo under `~/dev`:
