@@ -58,7 +58,7 @@ def cmd_route(ns: argparse.Namespace) -> int:
     routed = route_intent(" ".join(words))
     mode = str(routed["mode"])
     help_line = {
-        "ask": "Ask whether they want a product interview or an existing ticket.",
+        "ask": "In the agent chat, /dev-loop asks product or ticket. A shell has no /dev-loop command. Run `route -- <sentence>` or `route KEY`.",
         "tickets": "Start the named ticket. Several keys: ask which one.",
         "product": "Load product-guide. Their text is the opening. Do not start a ticket.",
     }[mode]

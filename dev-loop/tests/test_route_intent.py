@@ -43,6 +43,20 @@ class RouteIntentTests(unittest.TestCase):
         self.assertEqual(routed["mode"], "product")
         self.assertIn("ASE-9", routed["prompt"])
 
+    def test_given_cli_route_when_empty_then_help_says_chat_not_shell(self) -> None:
+        from io import StringIO
+        from contextlib import redirect_stdout
+
+        import cli
+
+        buf = StringIO()
+        with redirect_stdout(buf):
+            rc = cli.main(["route"])
+        self.assertEqual(rc, 0)
+        text = buf.getvalue()
+        self.assertIn("mode: ask", text)
+        self.assertIn("no /dev-loop command", text)
+
     def test_given_cli_route_when_key_then_brief_says_tickets(self) -> None:
         from io import StringIO
         from contextlib import redirect_stdout

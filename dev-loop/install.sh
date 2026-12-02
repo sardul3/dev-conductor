@@ -63,7 +63,7 @@ python3 "${HOOK_DEST}/cli.py" install-poller || true
 echo
 echo "dev-loop installed."
 echo "  cli: python3 ${HOOK_DEST}/cli.py"
-echo "  slash: /dev-loop"
+echo "  chat: type /dev-loop in the agent chat, not in zsh"
 echo "  poll: python3 ${HOOK_DEST}/cli.py poll"
 echo "  config: ${CFG_DEST}/config.yaml"
 echo "  secrets: ~/.config/dev-conductor/secrets.env (ATLASSIAN_*)"
