@@ -39,7 +39,7 @@ Isolation: `git.isolation: worktree` (default) uses native `git worktree` under 
 
 Eval (fake Jira): `python3 dev-loop/cli.py --config dev-loop/config.test.yaml eval --repo /path/to/lab-repo`
 
-`/dev-loop` with no text asks whether this is a product problem or an existing ticket. A sentence starts the product interview. A key such as `ASE-12` starts the build. After `./install.sh`, `python3 ~/.claude/hooks/dev-loop/cli.py route` prints that choice from any repo.
+In the agent chat, `/dev-loop` with no text asks whether this is a product problem or an existing ticket. The shell has no `/dev-loop` command. A sentence starts the product interview. A key such as `ASE-12` starts the build. After `./install.sh`, `python3 ~/.claude/hooks/dev-loop/cli.py route` prints that choice from any repo.
 
 The product interview writes a pack. After `PRODUCT_APPROVED`, file one epic and ordered child stories. Then `/dev-loop` that child key. The epic is the product record. The technical spec is still written later, on that child.
 
