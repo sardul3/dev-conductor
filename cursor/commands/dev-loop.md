@@ -6,10 +6,10 @@ description: Run the conductor. Bare /dev-loop asks product or ticket. A sentenc
 `/dev-loop` is the whole loop. The text after it decides the door. Run:
 
 ```bash
-dev-loop route
+python3 ~/.claude/hooks/dev-loop/cli.py route -- <text after /dev-loop>
 ```
 
-Pass that text as the remaining words (`dev-loop route -- <text>` when the text has flags).
+`dev-loop route -- <text>` is the same command when `~/.local/bin` is on `PATH`. Empty text is `route` with no words.
 
 - `mode: ask` — nothing named a ticket and nothing described a problem. Ask with **AskQuestion**: discuss a product problem, or work an existing ticket. Product loads `product-guide` and asks round 1. Ticket fetches keys and repos, then the picker below.
 - `mode: product` — load `product-guide`. The prompt is their opening. Interview in product language. Do not implement. Do not run `dev-loop start`.

@@ -10,8 +10,10 @@ Source of truth is this directory. Plugin and Cursor install from here (`plugins
 
 | Skill | Use |
 | ----- | --- |
-| `dev-loop` | `/dev-loop KEY` conductor |
+| `dev-loop` | `/dev-loop` front door, then the ticket conductor |
+| `product-guide` | Product interview before any ticket |
 | `story-spec` | Grill Jira → `spec.md` |
+| `verify-pipeline` | Pre-production gates before a pull request |
 | `test-writer` | Failing tests; no impl Read |
 | `repo-memory` | Hashed repo index |
 | `dev-loop-review` | `verdict.json` via `code-reviewer` |

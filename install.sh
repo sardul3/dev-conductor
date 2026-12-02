@@ -7,6 +7,6 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 "${ROOT}/claude/install-agents.sh"
 echo
 echo "dev-conductor installed."
-echo "  /dev-loop KEY"
+echo "  /dev-loop"
 echo "  python3 ~/.claude/hooks/dev-loop/cli.py"
 echo "  config: ~/.config/dev-conductor/dev-loop/config.yaml"
