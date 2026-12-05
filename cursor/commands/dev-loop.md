@@ -42,9 +42,15 @@ grill or write in the clone. Isolation worktrees are `{repo}-worktrees/{KEY}`
 next to the clone (no leading dot).
 
 Stay in this chat for `story-spec`. Grill with AskQuestion (recommended option
-first). After the user approves the spec, run `dev-loop approve KEY` (one
-command: record approval + next stage). Do not write handshake files by hand.
-Each later `step` is one stage. Test-writer uses a new Agent.
+first). After the user approves the spec, run `dev-loop approve KEY`. Green is
+exit 0 and `spec_approved: true`. That writes `SPEC_APPROVED` and `APPROVED`.
+Do not write those files by hand. `SPEC_APPROVED` means the spec was accepted,
+not that the ticket is done. If `arch_studio.json` has `require_review: true`,
+`dev-loop arch approve KEY` must already have exited 0 with `arch_approved: true`
+or `approve` exits 2. Then load `test-writer` in a new Agent. Do not run
+`continue` to skip that chat: `continue` walks every remaining stage in one
+process. For `runtime.agent: cursor` it does not poll; a missing `STAGE_DONE`
+returns immediately.
 
 Ship writes the GitHub PR: Jira browse link, concrete verify commands, visual
 evidence (png/video in `runs/KEY/evidence/` for every ticket; backend: terminal

@@ -64,3 +64,15 @@ Reviewer is read-only on metadata files. Parent writes `metadata[]` or calls the
 - Update conductor secrets, hooks, or `~/.config/dev-conductor/secrets.env`.
 - Copy skill bodies into AGENTS.md.
 - Treat `SPEC_APPROVED` as ticket-done or chat as the source of Jira AC.
+
+## Example
+
+Input: a review says "agents keep assuming treehouse is the default."
+
+Put one `metadata[]` item on `verdict.json` with `"target": "agents"` and the worktree sentence, then:
+
+```bash
+python3 ~/.claude/hooks/dev-loop/cli.py agent-memory --repo /path/to/repo --key ASE-12
+```
+
+From a checkout, `python3 dev-loop/cli.py agent-memory` is the same command. Green is exit 0 and `applied:` greater than 0, with `memory-applied.json` in the run dir. `rejected:` greater than 0 means that item was not written. Read the result instead of editing `AGENTS.md` by hand. A style nit does not get a metadata item.

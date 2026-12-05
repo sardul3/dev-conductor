@@ -147,3 +147,18 @@ Never claim that a diagram proves deployed reality. State whether the model is u
 - [references/kubernetes-review.md](references/kubernetes-review.md): Kubernetes/AKS production gate.
 - [references/interactive-review.md](references/interactive-review.md): review decisions and Claude bridge.
 - [references/ui-specification.md](references/ui-specification.md): responsive UI model, state coverage, accessibility, backend bindings, and implementation handoff.
+
+## Example
+
+Input: "Partner orders must reach the warehouse without a public API."
+
+Build `retail-order.arch.json` from the evidence, then:
+
+```bash
+python3 scripts/arch_studio.py validate retail-order.arch.json
+python3 scripts/arch_studio.py build retail-order.arch.json --out ./out --strict
+```
+
+Green is exit 0 from `build --strict`. The directory `./out` then contains `review.html`, `governance-report.json`, and `build-receipt.json`. A non-zero exit lists blocking findings. Fix the canonical JSON and rebuild. Do not hand-edit the generated draw.io or HTML.
+
+Inside `/dev-loop`, `dev-loop start` writes `arch_studio.json` in the run dir. The default is `enabled: false` and `require_review: false`, so `dev-loop approve KEY` is not blocked. Set `require_review` to true in that file when this pack is the gate. Then `dev-loop arch approve KEY` must print `arch_approved: true` before `dev-loop approve KEY`. `dev-loop arch status KEY` prints the same booleans. `dev-loop arch reject KEY --note "..."` clears `ARCH_APPROVED`.

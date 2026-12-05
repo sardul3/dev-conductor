@@ -41,16 +41,41 @@ def _issue_path(cfg: DevLoopConfig, key: str, suffix: str = "") -> str:
     return base.rstrip("/") + suffix
 
 
-def progress(cfg: DevLoopConfig, key: str, event: str, comment: str = "", urlopen: Any = None) -> None:
+def jira_progress_ok(report: dict[str, str]) -> bool:
+    """Exit 0 is not a column move. `transition: moved` is the move."""
+    if report.get("transition") in {"missing", "failed", "skipped"}:
+        return False
+    if report.get("comment") in {"failed", "skipped"}:
+        return False
+    if report.get("deploy") in {"failed", "skipped"}:
+        return False
+    return True
+
+
+def progress(cfg: DevLoopConfig, key: str, event: str, comment: str = "", urlopen: Any = None) -> dict[str, str]:
     wf = cfg.workflow
+    report = {
+        "enabled": "true" if wf.enabled else "false",
+        "event": event,
+        "column": "",
+        "transition": "noop",
+        "comment": "noop",
+        "deploy": "noop",
+    }
     if not wf.enabled:
-        return
+        return report
     name = str(getattr(wf, event, "") or "")
+    report["column"] = name
     try:
         base, email, token = jira_creds(cfg)
     except SystemExit as exc:
         print(f"dev-loop: jira {event} skipped (creds): {exc}")
-        return
+        report["transition"] = "skipped"
+        if wf.comment_on_progress and comment:
+            report["comment"] = "skipped"
+        if event == "on_merge":
+            report["deploy"] = "skipped"
+        return report
     timeout = cfg.jira.timeout_sec
     if name:
         try:
@@ -65,6 +90,7 @@ def progress(cfg: DevLoopConfig, key: str, event: str, comment: str = "", urlope
             tid = find_transition_id(trans if isinstance(trans, dict) else {}, name)
             if not tid:
                 print(f"dev-loop: jira transition {name!r} not found for {key}")
+                report["transition"] = "missing"
             else:
                 jira_request(
                     base,
@@ -76,18 +102,24 @@ def progress(cfg: DevLoopConfig, key: str, event: str, comment: str = "", urlope
                     timeout=timeout,
                     urlopen=urlopen,
                 )
+                report["transition"] = "moved"
         except Exception as exc:  # noqa: BLE001
             print(f"dev-loop: jira transition {event} failed: {exc}")
+            report["transition"] = "failed"
     if wf.comment_on_progress and comment:
         try:
             add_comment(cfg, key, comment, urlopen=urlopen)
+            report["comment"] = "posted"
         except Exception as exc:  # noqa: BLE001
             print(f"dev-loop: jira comment failed: {exc}")
+            report["comment"] = "failed"
     if event == "on_merge":
         try:
-            add_to_deploy_ticket(cfg, key, urlopen=urlopen)
+            report["deploy"] = add_to_deploy_ticket(cfg, key, urlopen=urlopen)
         except Exception as exc:  # noqa: BLE001
             print(f"dev-loop: deploy ticket update failed: {exc}")
+            report["deploy"] = "failed"
+    return report
 
 
 def add_comment(cfg: DevLoopConfig, key: str, text: str, urlopen: Any = None) -> None:
@@ -104,7 +136,7 @@ def add_comment(cfg: DevLoopConfig, key: str, text: str, urlopen: Any = None) ->
     )
 
 
-def add_to_deploy_ticket(cfg: DevLoopConfig, closed_key: str, urlopen: Any = None) -> None:
+def add_to_deploy_ticket(cfg: DevLoopConfig, closed_key: str, urlopen: Any = None) -> str:
     wf = cfg.workflow
     dest = (wf.deploy_ticket_key or "").strip()
     if not dest and wf.deploy_ticket_jql:
@@ -121,5 +153,6 @@ def add_to_deploy_ticket(cfg: DevLoopConfig, closed_key: str, urlopen: Any = Non
         )
         dest = keys[0] if keys else ""
     if not dest:
-        return
+        return "noop"
     add_comment(cfg, dest, f"Ready for deploy: {closed_key}", urlopen=urlopen)
+    return "updated"

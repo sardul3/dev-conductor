@@ -60,4 +60,10 @@ Do not create Jira issues yourself. Tell them to run:
 python3 dev-loop/cli.py product-file --run ~/.config/dev-conductor/dev-loop/runs/product-<slug>
 ```
 
-After it prints the child keys, they run `/dev-loop` on a child key. The epic is the product record. The technical spec is written later, on that child, by the build loop.
+After it prints the child keys, they run `/dev-loop` on a child key. The epic is the product record. The technical spec is written on that child by the build loop.
+
+## Example
+
+Input: "Owners cannot tell who still has access to the workspace."
+
+Round 1 asks who hurts today, and recommends "the workspace owner, when a teammate leaves and the password is still shared." Do not ask which database stores the membership. After they accept, `stories.md` uses the invite-a-teammate shape in Pack. `PRODUCT_APPROVED` contains their name and nothing else. `product-file` is the only command that creates Jira issues.
