@@ -27,6 +27,7 @@ from progress import backfill, record
 from treehouse import prepare_workspace, release_lease, workspace_for_run
 from budget import BudgetExhausted, check_and_charge, check_budget, counts_against_budget, remaining_session_usd, stop_run
 from lavish import decide_lavish
+from spec_gate import write_default_arch_manifest
 
 ISSUE_KEY = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
 
@@ -117,8 +118,12 @@ def launch_prompt(prompt: str, repo: Path, run: Path, name: str, cfg: DevLoopCon
     return dest
 
 
+def _no_poll(cfg: DevLoopConfig) -> bool:
+    return cfg.runtime.builtin_adapters or cfg.runtime.agent in {"none", "cursor"}
+
+
 def wait_file(path: Path, cfg: DevLoopConfig) -> bool:
-    if cfg.runtime.builtin_adapters or cfg.runtime.agent == "none":
+    if _no_poll(cfg):
         return path.is_file()
     start = time.time()
     timeout = max(1, int(cfg.runtime.wait_timeout_sec))
@@ -131,7 +136,7 @@ def wait_file(path: Path, cfg: DevLoopConfig) -> bool:
 
 
 def wait_session_done(run: Path, cfg: DevLoopConfig) -> bool:
-    if cfg.runtime.builtin_adapters or cfg.runtime.agent == "none":
+    if _no_poll(cfg):
         return (run / "STAGE_DONE").is_file() or (run / "SESSION_DONE").is_file()
     start = time.time()
     timeout = max(1, int(cfg.runtime.wait_timeout_sec))
@@ -278,6 +283,7 @@ def start(key: str, repo: Path, cfg: DevLoopConfig | None = None) -> None:
         json.dumps({"enabled": lv.enabled, "reason": lv.reason}, indent=2) + "\n",
         encoding="utf-8",
     )
+    write_default_arch_manifest(run)
     if cfg.stages_enabled.get("spec", True):
         prompt = spec_prompt(key, run, repo, issue_markdown(issue), lavish=lv.enabled)
         launch_prompt(prompt, repo, run, "spec", cfg)

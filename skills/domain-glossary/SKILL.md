@@ -51,3 +51,18 @@ Offer an ADR only when all three hold: hard to reverse, surprising without conte
 ```
 
 When feedback (self-review or user/PR review) resolves a term or hard-to-reverse decision, update here. For non-glossary conventions (AGENTS.md, path-scoped rules), load `agent-memory` instead.
+
+## Example
+
+Input: the user says "account" and the code uses it for both the billing customer and the login.
+
+Stop. Ask which one they mean. When they pick "the billing customer," write `CONTEXT.md` immediately:
+
+```markdown
+# Glossary
+
+## Customer
+The person who pays. Example: a shop owner with one invoice per month. Not the login user, and not a teammate invite.
+```
+
+An ADR is the next file only if the choice is hard to reverse, surprising without the context, and a real trade-off. "We will use Postgres" with no alternative considered does not get an ADR.

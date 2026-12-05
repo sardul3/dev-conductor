@@ -161,8 +161,9 @@ def cmd_memory(ns: argparse.Namespace) -> int:
         mem = regenerate(repo)
         fresh = "regenerated"
     else:
+        was_fresh = index_is_fresh(repo)
         mem = load_or_build(repo)
-        fresh = "fresh" if index_is_fresh(repo) else "rebuilt"
+        fresh = "fresh" if was_fresh else "rebuilt"
     return _show(
         emit(
             Document(
@@ -520,21 +521,89 @@ def cmd_hooks(ns: argparse.Namespace) -> int:
 
 
 def cmd_jira_progress(ns: argparse.Namespace) -> int:
-    from jira_workflow import progress
+    from jira_workflow import jira_progress_ok, progress
 
     cfg = _cfg(ns)
     key = require_key(ns.key)
-    progress(cfg, key, ns.event, ns.comment or "")
-    return _show(
+    report = progress(cfg, key, ns.event, ns.comment or "")
+    _show(
         emit(
             Document(
                 bin="cli.py",
                 description="jira workflow",
-                meta={"key": key, "event": ns.event},
+                meta={
+                    "key": key,
+                    "event": str(report.get("event") or ns.event),
+                    "enabled": str(report.get("enabled") or ""),
+                    "column": str(report.get("column") or ""),
+                    "transition": str(report.get("transition") or ""),
+                    "comment": str(report.get("comment") or ""),
+                    "deploy": str(report.get("deploy") or ""),
+                },
+                help=("A column move is green only when transition is moved and this command exits 0.",),
             ),
             fmt=_fmt(ns),
         )
     )
+    return 0 if jira_progress_ok(report) else 2
+
+
+def _gate_show(ns: argparse.Namespace, description: str, status: dict) -> int:
+    return _show(
+        emit(
+            Document(
+                bin="cli.py",
+                description=description,
+                meta={
+                    "enabled": bool(status["enabled"]),
+                    "require_review": bool(status["require_review"]),
+                    "arch_approved": bool(status["arch_approved"]),
+                    "spec_approved": bool(status["spec_approved"]),
+                    "reason": str(status.get("reason") or ""),
+                },
+                help=("spec_approved true means the spec was accepted, not that the ticket is done.",),
+            ),
+            fmt=_fmt(ns),
+        )
+    )
+
+
+def cmd_approve(ns: argparse.Namespace) -> int:
+    from spec_gate import approve_spec
+
+    key = require_key(ns.key)
+    run = run_dir(key)
+    try:
+        status = approve_spec(run, getattr(ns, "by", "") or "")
+    except SystemExit as exc:
+        return fail(str(exc), code=2)
+    return _gate_show(ns, f"spec approved {key}", status)
+
+
+def cmd_arch_status(ns: argparse.Namespace) -> int:
+    from spec_gate import arch_status
+
+    key = require_key(ns.key)
+    return _gate_show(ns, f"arch status {key}", arch_status(run_dir(key)))
+
+
+def cmd_arch_approve(ns: argparse.Namespace) -> int:
+    from spec_gate import arch_approve
+
+    key = require_key(ns.key)
+    status = arch_approve(run_dir(key), getattr(ns, "note", "") or "")
+    return _gate_show(ns, f"arch approved {key}", status)
+
+
+def cmd_arch_reject(ns: argparse.Namespace) -> int:
+    from spec_gate import arch_reject
+
+    key = require_key(ns.key)
+    try:
+        status = arch_reject(run_dir(key), getattr(ns, "note", "") or "")
+    except SystemExit as exc:
+        return fail(str(exc), code=2)
+    return _gate_show(ns, f"arch rejected {key}", status)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -637,6 +706,25 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--event", default="on_start", choices=["on_start", "on_pr", "on_merge", "on_block", "on_waiting"])
     s.add_argument("--comment", default="")
     s.set_defaults(func=cmd_jira_progress)
+
+    s = sub.add_parser("approve", help="Record that the user accepted spec.md")
+    s.add_argument("key")
+    s.add_argument("--by", default="", help="Name written into SPEC_APPROVED")
+    s.set_defaults(func=cmd_approve)
+
+    arch = sub.add_parser("arch", help="Architecture review files for a ticket")
+    arch_sub = arch.add_subparsers(dest="arch_cmd", required=True)
+    st = arch_sub.add_parser("status", help="Show architecture and spec approval")
+    st.add_argument("key")
+    st.set_defaults(func=cmd_arch_status)
+    ap = arch_sub.add_parser("approve", help="Write ARCH_APPROVED")
+    ap.add_argument("key")
+    ap.add_argument("--note", default="")
+    ap.set_defaults(func=cmd_arch_approve)
+    rj = arch_sub.add_parser("reject", help="Write ARCH_REJECTED and clear ARCH_APPROVED")
+    rj.add_argument("key")
+    rj.add_argument("--note", required=True)
+    rj.set_defaults(func=cmd_arch_reject)
     return p
 
 

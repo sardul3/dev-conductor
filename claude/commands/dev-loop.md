@@ -34,4 +34,6 @@ python3 ~/.claude/hooks/dev-loop/cli.py continue KEY --repo PATH
 
 Requires GitHub remote, `gh` auth, and Atlassian secrets in `~/.config/dev-conductor/secrets.env`. No Jira/GitHub MCP.
 
-Example config leases a treehouse worktree (`git.isolation: treehouse`) and caps concurrent tickets at `queue.max_active: 3`. Eval config sets isolation `none`.
+Example config uses a native git worktree (`git.isolation: worktree`) and caps concurrent tickets at `queue.max_active: 3`. `treehouse` is opt-in. Eval config sets isolation `none`.
+
+After the user accepts the spec, run `dev-loop approve KEY`. Green is exit 0 and `spec_approved: true`. Then `continue KEY`.

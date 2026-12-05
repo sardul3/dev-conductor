@@ -44,3 +44,9 @@ Skill **descriptions** sit in a catalog; bodies load when relevant. Agent **desc
 ## Cursor
 
 A Java/Temporal **User Rule** with always-apply is the same tax. Use `.cursor/rules/*.mdc` with `globs` and `alwaysApply: false`.
+
+## Example
+
+Input: "Add a paragraph to CLAUDE.md that tells every session how to run pytest, gradle, and the deploy script."
+
+That paragraph is a procedure. Put it in a skill. Leave CLAUDE.md as the facts every session needs, under 200 lines. A 10k-line pytest log stays out of the transcript: `compress_output.py` keeps the failures. Enable Jira MCP per repo, not in `~/.claude.json`.
