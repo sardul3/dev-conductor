@@ -51,6 +51,16 @@ def cmd_home(ns: argparse.Namespace) -> int:
     return _show(HomePort().view(fmt=_fmt(ns), full=_full(ns)))
 
 
+def cmd_ui(ns: argparse.Namespace) -> int:
+    from ui import serve
+
+    host = str(ns.host or "127.0.0.1")
+    if host not in {"127.0.0.1", "localhost", "::1"}:
+        return fail("ui listens on localhost only")
+    serve(host=host, port=int(ns.port))
+    return 0
+
+
 def cmd_route(ns: argparse.Namespace) -> int:
     from route_intent import route_intent
 
@@ -546,6 +556,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("keys", help="Open Jira keys (brief)")
     s.set_defaults(func=cmd_keys)
+
+    s = sub.add_parser("ui", help="Local factory board on localhost")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8765)
+    s.set_defaults(func=cmd_ui)
 
     s = sub.add_parser("route", help="Choose a product interview or a ticket from /dev-loop text")
     s.add_argument("words", nargs=argparse.REMAINDER, help="The text after /dev-loop")

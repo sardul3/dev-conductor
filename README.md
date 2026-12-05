@@ -41,6 +41,14 @@ Eval (fake Jira): `python3 dev-loop/cli.py --config dev-loop/config.test.yaml ev
 
 In the agent chat, `/dev-loop` with no text asks whether this is a product problem or an existing ticket. The shell has no `/dev-loop` command. A sentence starts the product interview. A key such as `ASE-12` starts the build. After `./install.sh`, `python3 ~/.claude/hooks/dev-loop/cli.py route` prints that choice from any repo.
 
+The factory board is that same choice, plus the runs already on disk:
+
+```bash
+python3 dev-loop/cli.py ui
+```
+
+http://127.0.0.1:8765/ routes a bare ask, a sentence, or a Jira key the way `route` does. A ticket start from the page needs a repo path and calls `start`. A sentence stays the opening for product-guide; the page does not run the interview. The board lists each run's station (interview, spec, tests, verify, review, PR) and reads the product pack, spec, and plan from that run directory. Landed pull requests come from `gh pr list` for this repo. With no live target, deploy and monitor show the last result recorded in the run directory, including unarmed. Opening the page runs deploy when it is armed and the staging, health, and rollback commands are set, and runs `monitor.logs_cmd` when that is set. Log output is redacted. The page drafts monitor stories and does not file them.
+
 The product interview writes a pack. After `PRODUCT_APPROVED`, file one epic and ordered child stories. Then `/dev-loop` that child key. The epic is the product record. The technical spec is still written later, on that child.
 
 ```bash
